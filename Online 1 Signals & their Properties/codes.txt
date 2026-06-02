@@ -1,0 +1,146 @@
+def time_reverse(x: np.ndarray) -> np.ndarray:
+    """
+    Given samples x(t), return samples of x(-t)
+    """
+    # raise NotImplementedError
+    return x[::-1]
+
+def even_odd_decompose(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Must call time_reverse(...) inside this function.
+    """
+    # raise NotImplementedError
+    xr = time_reverse(x)
+    x_e = (x + xr) / 2
+    x_o = (x - xr) / 2
+    return x_e, x_o
+
+#x[n-k]
+def time_shift_signal(x : np.ndarray, k : int) -> np.ndarray:
+    # implement this function
+    y = np.zeros_like(x)
+    if k == 0:
+        y[:] = x[:]
+    elif k > 0:
+        y[k:] = x[:-k]
+    elif k < 0:
+        y[:k] = x[-k:]
+    return y
+    # None
+
+# x(nk)
+def time_scale_signal(x : np.ndarray, k : int) -> np.ndarray:
+    # implement this function
+    if k <= 0:
+        raise ValueError("k must be positive!")
+    
+    center = len(x) // 2
+    
+    y = np.zeros_like(x)
+    
+    # including center in the right half
+    right = x[center::k]
+    y[center:center+len(right)] = right
+    
+    # not including the center in the left half
+    left = x[center-k::-k] # extracting and then reversing the left half
+    y[center-len(left):center] = left[::-1] 
+    
+    return y
+    # None
+
+# x(n/k)
+def time_scale_signal(x : np.ndarray, k : int) -> np.ndarray:
+    # implement this function
+    if k <= 0:
+        raise ValueError("k must be a positive integer")
+
+    y = np.zeros_like(x)
+    center = len(x)//2
+
+    # right (include center)
+    y[center::k] = x[center:][:len(y[center::k])]
+
+    # left (exclude center)
+    y[center-k::-k] = x[:center][::-1][:len(y[center-k::-k])]
+    
+    # print(y)
+    
+    return y
+    # None
+
+def time_scale_signal_interpolate(x : np.ndarray, k : int) -> np.ndarray:
+    # implement this function
+    y = time_scale_signal(x, k)
+
+    N = len(y)
+    n = np.arange(N)
+    center = N // 2
+    t = n - center
+
+    known_mask = (t % k == 0)
+    missing_mask = ~known_mask
+
+    known_idx = n[known_mask]
+
+    # Find insertion positions
+    left_pos = np.searchsorted(known_idx, n, side="right") - 1
+    right_pos = np.searchsorted(known_idx, n, side="left")
+
+    # Boolean masks for edge cases
+    no_left = left_pos < 0                 # indices before first known
+    no_right = right_pos >= len(known_idx) # indices after last known
+
+    # Clip for safe indexing
+    left_pos_clipped = np.clip(left_pos, 0, len(known_idx)-1)
+    right_pos_clipped = np.clip(right_pos, 0, len(known_idx)-1)
+
+    left_idx = known_idx[left_pos_clipped]
+    right_idx = known_idx[right_pos_clipped]
+
+    # Gather neighbor values
+    left_vals = y[left_idx]
+    right_vals = y[right_idx]
+
+    # Apply your rule: if no left neighbor, use 0; if no right neighbor, use 0
+    left_vals = np.where(no_left, 0.0, left_vals)
+    right_vals = np.where(no_right, 0.0, right_vals)
+
+    # Compute simple average
+    avg_vals = (left_vals + right_vals) / 2.0
+
+    # Fill only missing values
+    y[missing_mask] = avg_vals[missing_mask]
+    
+    print(y)
+    return y
+    # None
+
+def time_scale_signal_interpolate(x : np.ndarray, k : int) -> np.ndarray:
+    # implement this function n/k
+    y = np.zeros_like(x)
+
+    if k <= 0:
+        return y
+
+    n = np.arange(-INF, INF + 1)
+
+    for i, ni in enumerate(n):
+        pos = ni / k
+
+        if pos.is_integer():
+            idx = int(pos)
+            if -INF <= idx <= INF:
+                y[i] = x[idx + INF]
+        else:
+            left = int(np.floor(pos))
+            right = left + 1
+
+            if -INF <= left <= INF and -INF <= right <= INF:
+                y[i] = (x[left + INF] + x[right + INF]) / 2
+    print(y)
+
+    return y
+
+# exponential
+np.exp(a * n)
